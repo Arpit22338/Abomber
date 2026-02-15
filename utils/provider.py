@@ -15,7 +15,7 @@ class APIProvider:
             PROVIDERS = json.load(open('apidata.json', 'r'))
         except Exception:
             PROVIDERS = requests.get(
-                "https://github.com/Arp1t/Abomber/raw/master/apidata.json"
+                "https://github.com/Arpit22338/Abomber/raw/master/apidata.json"
             ).json()
         self.config = None
         self.cc = cc

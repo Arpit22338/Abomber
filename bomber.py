@@ -88,10 +88,10 @@ def format_phone(num):
 def do_zip_update():
     success = False
     if DEBUG_MODE:
-        zip_url = "https://github.com/Arp1t/Abomber/archive/dev.zip"
+        zip_url = "https://github.com/Arpit22338/Abomber/archive/dev.zip"
         dir_name = "Abomber-dev"
     else:
-        zip_url = "https://github.com/Arp1t/Abomber/archive/master.zip"
+        zip_url = "https://github.com/Arpit22338/Abomber/archive/master.zip"
         dir_name = "Abomber-master"
     print(ALL_COLORS[0]+"Downloading ZIP ... "+RESET_ALL)
     response = requests.get(zip_url)
@@ -120,7 +120,7 @@ def do_zip_update():
     else:
         mesgdcrt.FailureMessage("Unable to update Abomber.")
         mesgdcrt.WarningMessage(
-            "Grab The Latest one From https://github.com/Arp1t/Abomber.git")
+            "Grab The Latest one From https://github.com/Arpit22338/Abomber.git")
 
     sys.exit()
 
@@ -154,7 +154,7 @@ def do_git_update():
         mesgdcrt.GeneralMessage("Then run command:")
         print(
             "git checkout . && "
-            "git pull https://github.com/Arp1t/Abomber.git HEAD")
+            "git pull https://github.com/Arpit22338/Abomber.git HEAD")
     sys.exit()
 
 

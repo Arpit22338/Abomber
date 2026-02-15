@@ -1,0 +1,149 @@
+#!/bin/bash
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
+VENV_DIR="$SCRIPT_DIR/.venv"
+
+setup_venv() {
+    if [ ! -d "$VENV_DIR" ]; then
+        echo -e "\e[1;34m[*] Creating virtual environment...\e[0m"
+        python3 -m venv "$VENV_DIR"
+    fi
+    source "$VENV_DIR/bin/activate"
+    PYTHON="python"
+    PIP="python -m pip"
+}
+
+detect_distro() {
+    if [[ "$OSTYPE" == linux-android* ]]; then
+            distro="termux"
+    fi
+
+    if [ -z "$distro" ]; then
+        distro=$(ls /etc | awk 'match($0, "(.+?)[-_](?:release|version)", groups) {if(groups[1] != "os") {print groups[1]}}')
+    fi
+
+    if [ -z "$distro" ]; then
+        if [ -f "/etc/os-release" ]; then
+            distro="$(source /etc/os-release && echo $ID)"
+        elif [ "$OSTYPE" == "darwin" ]; then
+            distro="darwin"
+        else 
+            distro="invalid"
+        fi
+    fi
+}
+
+pause() {
+    read -n1 -r -p "Press any key to continue..." key
+}
+banner() {
+    clear
+    echo -e "\e[1;31m"
+    if ! [ -x "$(command -v figlet)" ]; then
+        echo 'Introducing Abomber'
+    else
+        figlet Abomber
+    fi
+    if ! [ -x "$(command -v toilet)" ]; then
+        echo -e "\e[4;34m This Bomber Was Created By \e[1;32mArp1t \e[0m"
+    else
+        echo -e "\e[1;34mCreated By \e[1;34m"
+        toilet -f mono12 -F border Arp1t
+    fi
+    echo -e "\e[1;34m Abomber - SMS Bomber\e[0m"
+    echo " "
+    echo "NOTE: Abomber - SMS Bomber Only (Country Code: 977)"
+    echo " "
+}
+
+init_environ(){
+    declare -A backends; backends=(
+        ["arch"]="pacman -S --noconfirm"
+        ["debian"]="apt-get -y install"
+        ["ubuntu"]="apt -y install"
+        ["termux"]="apt -y install"
+        ["kali"]="apt -y install"
+        ["fedora"]="yum -y install"
+        ["redhat"]="yum -y install"
+        ["SuSE"]="zypper -n install"
+        ["sles"]="zypper -n install"
+        ["darwin"]="brew install"
+        ["alpine"]="apk add"
+    )
+
+    INSTALL="${backends[$distro]}"
+
+    if [ "$distro" == "termux" ]; then
+        PYTHON="python"
+        SUDO=""
+        PIP="$PYTHON -m pip"
+    else
+        SUDO="sudo"
+        setup_venv
+    fi
+}
+
+install_deps(){
+    packages=(openssl git python3 python3-pip python3-venv figlet toilet)
+    if [ -n "$INSTALL" ];then
+        for package in ${packages[@]}; do
+            $SUDO $INSTALL $package 2>/dev/null
+        done
+        setup_venv
+        $PIP install -r requirements.txt
+    else
+        echo "We could not install dependencies."
+        echo "Please make sure you have git, python3, pip3 and requirements installed."
+        echo "Then you can execute bomber.py ."
+        exit
+    fi
+}
+
+banner
+pause
+detect_distro
+init_environ
+
+# Always ensure venv and deps are ready
+if [ ! -f "$VENV_DIR/bin/activate" ] || [ ! -f .update ]; then
+    echo 'Installing Requirements....'
+    install_deps
+    echo done > .update
+    echo 'Requirements Installed....'
+    pause
+else
+    setup_venv
+    # Ensure deps are installed in venv
+    $PIP install -q -r requirements.txt 2>/dev/null
+    echo "All Requirements Found...."
+fi
+while :
+do
+    banner
+    echo -e "\e[4;31m Please Read Instruction Carefully !!! \e[0m"
+    echo " "
+    echo "Press 1 To  Start SMS  Bomber "
+    echo "Press 2 To  Update (Works On Linux And Linux Emulators) "
+    echo "Press 3 To  Exit "
+    read ch
+    clear
+    if [ $ch -eq 1 ];then
+        $PYTHON bomber.py --sms
+        exit
+    elif [ $ch -eq 2 ];then
+        echo -e "\e[1;34m Downloading Latest Files..."
+        rm -f .update
+        $PYTHON bomber.py --update
+        echo -e "\e[1;34m RUN Abomber Again..."
+        pause
+        exit
+    elif [ $ch -eq 3 ];then
+        banner
+        exit
+    else
+        echo -e "\e[4;32m Invalid Input !!! \e[0m"
+        pause
+    fi
+done

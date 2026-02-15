@@ -7,6 +7,7 @@ import time
 class APIProvider:
 
     api_providers = []
+    api_providers_backup = []
     delay = 0
     status = True
 
@@ -29,6 +30,8 @@ class APIProvider:
         APIProvider.api_providers = providers.get(cc, [])
         if len(APIProvider.api_providers) < 10:
             APIProvider.api_providers += providers.get("multi", [])
+        # Keep backup to reload when exhausted
+        APIProvider.api_providers_backup = list(APIProvider.api_providers)
 
     def format(self):
         config_dump = json.dumps(self.config)
@@ -39,14 +42,19 @@ class APIProvider:
     def select_api(self):
         try:
             if len(APIProvider.api_providers) == 0:
-                raise IndexError
+                # Reload APIs from backup instead of giving up
+                APIProvider.api_providers = list(APIProvider.api_providers_backup)
+                if len(APIProvider.api_providers) == 0:
+                    raise IndexError
             self.index += 1
             if self.index >= len(APIProvider.api_providers):
                 self.index = 0
         except IndexError:
             self.index = -1
             return
-        self.config = APIProvider.api_providers[self.index]
+        # Deep copy to avoid modifying original
+        import copy
+        self.config = copy.deepcopy(APIProvider.api_providers[self.index])
         perma_headers = {"User-Agent":
                          "Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:72.0)"
                          " Gecko/20100101 Firefox/72.0"}
@@ -75,18 +83,13 @@ class APIProvider:
 
     def hit(self):
         try:
-            if not APIProvider.status:
-                return
             time.sleep(APIProvider.delay)
             self.lock.acquire()
             response = self.request()
-            if response is False:
-                self.remove()
-            elif response is None:
-                APIProvider.status = False
-            return response
+            # Don't remove APIs on failure - they may work next time
+            # Don't set status=False - keep trying
+            return response if response else False
         except Exception:
-            response = False
+            return False
         finally:
             self.lock.release()
-            return response

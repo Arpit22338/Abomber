@@ -241,13 +241,7 @@ def workernode(mode, cc, target, count, delay, max_threads):
 
             for job in as_completed(jobs):
                 result = job.result()
-                if result is None:
-                    mesgdcrt.FailureMessage(
-                        "Bombing limit for your target has been reached")
-                    mesgdcrt.GeneralMessage("Try Again Later !!")
-                    input(mesgdcrt.CommandMessage("Press [ENTER] to exit"))
-                    bann_text()
-                    sys.exit()
+                # Count as success or failed, never exit early
                 if result:
                     success += 1
                 else:
